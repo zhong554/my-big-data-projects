@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国就业人口情况可视化</title>
+    <script src="/js/jquery.min.js"></script>
+    <script src="/js/echarts.min.js"></script>
+    <script src="/js/china.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部标题栏*/
+        .title-bar {
+            width: 100%;
+            background: linear-gradient(135deg, #97BDE0, #E0D297);
+            color: #0f172a;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(151, 189, 224, 0.3);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .title-bar h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 0.8px;
+            text-shadow: 0 2px 4px rgba(15, 23, 42, 0.1);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+            color: rgba(15, 23, 42, 0.8);
+            font-weight: 300;
+        }
+
+        /* 主容器 - 缩小 */
+        .main-container {
+            flex: 1;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 上部区域 - 缩小高度 */
+        .top-section {
+            display: grid;
+            grid-template-columns: 1.1fr 1.9fr;
+            gap: 20px;
+            min-height: 50vh;
+            /* 缩小高度 */
+        }
+
+        /* 下部区域 - 缩小高度 */
+        .bottom-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            height: 36vh;
+            /* 缩小高度 */
+        }
+
+        /* 图表容器通用样式*/
+        .chart-container {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(212, 222, 195, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(151, 189, 224, 0.2);
+            border-color: rgba(187, 188, 217, 0.5);
+        }
+
+        /* 地图容器特殊样式 */
+        .main-map {
+            box-shadow: 0 5px 20px rgba(151, 189, 224, 0.3);
+            border: 2px solid #97BDE0;
+            position: relative;
+            padding-left: 150px !important;
+            /* 减小左侧统计框宽度 */
+        }
+
+        /* 左侧统计框*/
+        .stats-panel {
+            position: absolute;
+            left: 15px;
+            top: 70px;
+            width: 150px;
+            /* 缩小宽度 */
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(188, 213, 193, 0.3);
+            z-index: 10;
+        }
+
+        .stats-panel h3 {
+            text-align: center;
+            color: #97BDE0;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(151, 189, 224, 0.3);
+        }
+
+        .stat-item {
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 6px;
+            padding: 5px;
+        }
+
+        .stat-item:hover {
+            background: linear-gradient(135deg, rgba(151, 189, 224, 0.2), rgba(224, 210, 151, 0.2));
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-item.active {
+            background: linear-gradient(135deg, rgba(151, 189, 224, 0.3), rgba(224, 210, 151, 0.3));
+            border: 1px solid #97BDE0;
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-title {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .stat-title i {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #97BDE0;
+            text-align: center;
+            padding: 6px 0;
+            background: linear-gradient(135deg, rgba(151, 189, 224, 0.2), rgba(224, 210, 151, 0.2));
+            border-radius: 5px;
+            margin-top: 4px;
+        }
+
+        .stat-subtitle {
+            font-size: 10px;
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        /* 其他样式按比例缩小 */
+        .town-charts-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 15px;
+        }
+
+        .town-chart-box {
+            flex: 1;
+            min-height: 0;
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(212, 222, 195, 0.2);
+        }
+
+        /* 图表标题 */
+        .chart-title {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 2px;
+            background: linear-gradient(90deg, #97BDE0, #E0D297);
+            border-radius: 2px;
+        }
+
+        .main-map .chart-title {
+            color: #97BDE0;
+            font-size: 18px;
+            border-bottom-color: rgba(151, 189, 224, 0.3);
+            margin-left: 160px;
+            /* 调整标题位置 */
+        }
+
+        /* 其他标题  */
+        -chart-box .chart-title {
+            width: 35px;
+            height: 2px;
+            background: linear-gradient(90deg, #97BDE0, #E0D297);
+        }
+
+        .bottom-chart {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .bottom-chart .chart-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bottom-chart .chart-container>div:last-child {
+            flex: 1;
+        }
+
+        #town-chart1,
+        #town-chart2,
+        #area-chart,
+        #edu-chart,
+        #age-chart,
+        #industry-chart {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        /* 统计数据标签样式 */
+        .data-label {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(135deg, #97BDE0, #E0D297);
+            color: #0f172a;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(151, 189, 224, 0.3);
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 顶部标题栏 -->
+    <div class="title-bar">
+        <h2>中国人口就业情况数据可视化</h2>
+        <div class="subtitle">基于第五次、第六次、第七次人口普查数据 | 数据更新时间：2020年</div>
+    </div>
+
+    <div class="main-container">
+        <!-- 上部区域：城镇乡图表 + 地图 -->
+        <div class="top-section">
+            <!-- 左侧：城镇乡柱状图和折线图 -->
+            <div class="chart-container glow-border">
+                <div class="chart-grid-line"></div>
+                <div class="chart-title">城镇乡就业人口对比</div>
+                <div class="data-label">单位：万人</div>
+                <div class="town-charts-wrapper">
+                    <div class="town-chart-box">
+                        <div id="town-chart1"></div>
+                    </div>
+                    <div class="town-chart-box">
+                        <div id="town-chart2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：地图（主图） -->
+            <div class="chart-container main-map glow-border">
+                <div class="chart-grid-line"></div>
+                <div class="chart-title">各地区就业人数分布</div>
+                <div class="data-label" id="map-data-label">第七次人口普查</div>
+
+                <!-- 左侧统计框 -->
+                <div class="stats-panel">
+                    <h3>全国就业总人数</h3>
+                    <div class="stat-item" id="census6-stat" data-census="sixth">
+                        <div class="stat-title">
+                            <i style="background-color: #D3A4AB;"></i>
+                            第六次人口普查
+                        </div>
+                        <div class="stat-value" id="census6-total">71,547.9</div>
+                        <div class="stat-subtitle">2010年 | 单位：万人</div>
+                    </div>
+                    <div class="stat-item active" id="census7-stat" data-census="seventh">
+                        <div class="stat-title">
+                            <i style="background-color: #97BDE0;"></i>
+                            第七次人口普查
+                        </div>
+                        <div class="stat-value" id="census7-total">65,631.8</div>
+                        <div class="stat-subtitle">2020年 | 单位：万人</div>
+                    </div>
+                </div>
+
+                <div id="area-chart"></div>
+            </div>
+        </div>
+
+        <!-- 下部区域：三个对齐的图表 -->
+        <div class="bottom-section">
+            <!-- 学历层次 -->
+            <div class="bottom-chart">
+                <div class="chart-container glow-border">
+                    <div class="chart-grid-line"></div>
+                    <div class="chart-title">学历层次就业分布</div>
+                    <div class="data-label">单位：万人</div>
+                    <div id="edu-chart"></div>
+                </div>
+            </div>
+
+            <!-- 年龄结构 -->
+            <div class="bottom-chart">
+                <div class="chart-container glow-border">
+                    <div class="chart-grid-line"></div>
+                    <div class="chart-title">年龄结构就业分布</div>
+                    <div class="data-label">第七次人口普查</div>
+                    <div id="age-chart"></div>
+                </div>
+            </div>
+
+            <!-- 行业对比 -->
+            <div class="bottom-chart">
+                <div class="chart-container glow-border">
+                    <div class="chart-grid-line"></div>
+                    <div class="chart-title">TOP 8 行业就业对比</div>
+                    <div class="data-label">六普 vs 七普</div>
+                    <div id="industry-chart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 定义统一颜色
+        const colors = ['#97BDE0', '#E0D297', '#DCE7D3', '#CCE5CE', '#9BC4E2', '#CBCEE9', '#E4C9CE', '#D3A4AB'];
+        const townColors = ['#97BDE0', '#E0D297', '#DCE7D3'];
+
+        // 第六次和第七次人口普查全国就业总人数（万人）
+        const census6Total = 71547890; // 第六次普查总人数
+        const census7Total = 65631786; // 第七次普查总人数
+
+        // 第六次人口普查数据
+        const areaData6 = [
+            { name: '北京', value: 1849475 },
+            { name: '天津', value: 1127589 },
+            { name: '河北', value: 7037620 },
+            { name: '山西', value: 3477805 },
+            { name: '内蒙古', value: 2310941 },
+            { name: '辽宁', value: 4252076 },
+            { name: '吉林', value: 2551123 },
+            { name: '黑龙江', value: 3465051 },
+            { name: '上海', value: 2253525 },
+            { name: '江苏', value: 7577122 },
+            { name: '浙江', value: 5400348 },
+            { name: '安徽', value: 5312628 },
+            { name: '福建', value: 3477491 },
+            { name: '江西', value: 4251692 },
+            { name: '山东', value: 9272503 },
+            { name: '河南', value: 9224288 },
+            { name: '湖北', value: 5226904 },
+            { name: '湖南', value: 6096586 },
+            { name: '广东', value: 9676589 },
+            { name: '广西', value: 4362551 },
+            { name: '海南', value: 826560 },
+            { name: '重庆', value: 2609882 },
+            { name: '四川', value: 8161604 },
+            { name: '贵州', value: 3332265 },
+            { name: '云南', value: 4467537 },
+            { name: '西藏', value: 265904 },
+            { name: '陕西', value: 3614887 },
+            { name: '甘肃', value: 2623094 },
+            { name: '青海', value: 535412 },
+            { name: '宁夏', value: 611957 },
+            { name: '新疆', value: 2086576 }
+        ];
+
+        // 第七次人口普查数据
+        const areaData7 = [
+            { name: '北京', value: 1015007 },
+            { name: '天津', value: 504665 },
+            { name: '河北', value: 3332630 },
+            { name: '山西', value: 1452063 },
+            { name: '内蒙古', value: 1049550 },
+            { name: '辽宁', value: 1799414 },
+            { name: '吉林', value: 1008886 },
+            { name: '黑龙江', value: 1283401 },
+            { name: '上海', value: 1264922 },
+            { name: '江苏', value: 4062749 },
+            { name: '浙江', value: 3642236 },
+            { name: '安徽', value: 2766699 },
+            { name: '福建', value: 2052886 },
+            { name: '江西', value: 2260971 },
+            { name: '山东', value: 4764872 },
+            { name: '河南', value: 4225042 },
+            { name: '湖北', value: 3046668 },
+            { name: '湖南', value: 3041080 },
+            { name: '广东', value: 6203762 },
+            { name: '广西', value: 2013956 },
+            { name: '海南', value: 422630 },
+            { name: '重庆', value: 1526217 },
+            { name: '四川', value: 4552395 },
+            { name: '贵州', value: 1480345 },
+            { name: '云南', value: 2519755 },
+            { name: '西藏', value: 117903 },
+            { name: '陕西', value: 1606941 },
+            { name: '甘肃', value: 959370 },
+            { name: '青海', value: 226183 },
+            { name: '宁夏', value: 314750 },
+            { name: '新疆', value: 1113838 }
+        ];
+
+        // 当前显示的数据类型
+        let currentCensus = 'seventh';
+        let areaChart = null;
+
+        // 初始化统计数字显示
+        document.getElementById('census6-total').textContent = (census6Total / 10000).toFixed(1);
+        document.getElementById('census7-total').textContent = (census7Total / 10000).toFixed(1);
+
+        // 1. 城镇乡就业人口情况柱状图
+        const townChart1 = echarts.init(document.getElementById('town-chart1'));
+        const barOption = {
+            backgroundColor: 'transparent',
+            animation: true,
+            animationDuration: 1000,
+            animationEasing: 'cubicOut',
+            title: {
+                text: '',
+                fontSize: 14,
+                left: 'center',
+                top: 5,
+                textStyle: { color: '#e2e8f0', fontWeight: 'bold' }
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow',
+                    shadowStyle: {
+                        color: 'rgba(151, 189, 224, 0.2)'
+                    }
+                },
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#97BDE0',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 12
+                },
+            },
+            legend: {
+                data: ['城市', '镇', '乡村'],
+                top: 30,
+                textStyle: { fontSize: 11, color: '#cbd5e1' },
+                itemWidth: 12,
+                itemHeight: 8,
+                itemGap: 12
+            },
+            grid: {
+                left: '12%',
+                right: '8%',
+                top: '25%',
+                bottom: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                name: '普查年份',
+                nameLocation: 'middle',
+                nameGap: 20,
+                data: ["第五次(2000)", "第六次(2010)", "第七次(2020)"],
+                axisLabel: {
+                    fontSize: 11,
+                    color: '#cbd5e1'
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                axisTick: {
+                    show: true,
+                    alignWithLabel: true,
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            yAxis: {
+                name: '就业人口数（万人）',
+                nameLocation: 'middle',
+                nameGap: 30,
+                min: 0,
+                axisLabel: {
+                    fontSize: 11,
+                    color: '#cbd5e1',
+                    formatter: function (value) {
+                        return (value / 10000).toFixed(0);
+                    }
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.1)',
+                        type: 'dashed'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            series: [
+                {
+                    name: '城市',
+                    type: 'bar',
+                    data: [13627783, 19206276, 26374490],
+                    itemStyle: {
+                        color: townColors[0],
+                        borderRadius: [3, 3, 0, 0],
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(151, 189, 224, 0.5)'
+                    },
+                    barWidth: 30,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(151, 189, 224, 0.8)'
+                        }
+                    }
+                },
+                {
+                    name: '镇',
+                    type: 'bar',
+                    data: [8036464, 12979342, 14555424],
+                    itemStyle: {
+                        color: townColors[1],
+                        borderRadius: [3, 3, 0, 0],
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(224, 210, 151, 0.5)'
+                    },
+                    barWidth: 30,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(224, 210, 151, 0.8)'
+                        }
+                    }
+                },
+                {
+                    name: '乡村',
+                    type: 'bar',
+                    data: [45210642, 39362371, 24701872],
+                    itemStyle: {
+                        color: townColors[2],
+                        borderRadius: [3, 3, 0, 0],
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(220, 231, 211, 0.5)'
+                    },
+                    barWidth: 30,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(220, 231, 211, 0.8)'
+                        }
+                    }
+                }
+            ]
+        };
+        townChart1.setOption(barOption);
+
+        // 2. 城镇乡就业人口趋势折线图
+        const townChart2 = echarts.init(document.getElementById('town-chart2'));
+        const lineOption = {
+            backgroundColor: 'transparent',
+            animation: true,
+            animationDuration: 1000,
+            animationEasing: 'cubicOut',
+            title: {
+                text: '',
+                fontSize: 14,
+                left: 'center',
+                top: 5,
+                textStyle: { color: '#e2e8f0', fontWeight: 'bold' }
+            },
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#97BDE0',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 12
+                },
+
+            },
+            legend: {
+                data: ['城市', '镇', '乡村'],
+                top: 30,
+                textStyle: { fontSize: 11, color: '#cbd5e1' },
+                itemWidth: 12,
+                itemHeight: 8,
+                itemGap: 12
+            },
+            grid: {
+                left: '12%',
+                right: '8%',
+                top: '25%',
+                bottom: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                name: '普查年份',
+                nameLocation: 'middle',
+                nameGap: 20,
+                data: ["2000", "2010", "2020"],
+                axisLabel: {
+                    fontSize: 11,
+                    color: '#cbd5e1'
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                axisTick: {
+                    show: true,
+                    alignWithLabel: true,
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            yAxis: {
+                name: '就业人口数（万人）',
+                nameLocation: 'middle',
+                nameGap: 30,
+                min: 0,
+                axisLabel: {
+                    fontSize: 11,
+                    color: '#cbd5e1',
+                    formatter: function (value) {
+                        return (value / 10000).toFixed(0);
+                    }
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.1)',
+                        type: 'dashed'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            series: [
+                {
+                    name: '城市',
+                    type: 'line',
+                    smooth: true,
+                    data: [13627783, 19206276, 26374490],
+                    symbol: 'circle',
+                    symbolSize: 7,
+                    lineStyle: {
+                        color: townColors[0],
+                        width: 2.5,
+                        shadowBlur: 4,
+                        shadowColor: 'rgba(151, 189, 224, 0.5)'
+                    },
+                    itemStyle: {
+                        color: townColors[0],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            borderColor: townColors[0],
+                            borderWidth: 3,
+                            shadowBlur: 8,
+                            shadowColor: 'rgba(151, 189, 224, 0.8)'
+                        }
+                    }
+                },
+                {
+                    name: '镇',
+                    type: 'line',
+                    smooth: true,
+                    data: [8036464, 12979342, 14555424],
+                    symbol: 'circle',
+                    symbolSize: 7,
+                    lineStyle: {
+                        color: townColors[1],
+                        width: 2.5,
+                        shadowBlur: 4,
+                        shadowColor: 'rgba(224, 210, 151, 0.5)'
+                    },
+                    itemStyle: {
+                        color: townColors[1],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            borderColor: townColors[1],
+                            borderWidth: 3,
+                            shadowBlur: 8,
+                            shadowColor: 'rgba(224, 210, 151, 0.8)'
+                        }
+                    }
+                },
+                {
+                    name: '乡村',
+                    type: 'line',
+                    smooth: true,
+                    data: [45210642, 39362371, 24701872],
+                    symbol: 'circle',
+                    symbolSize: 7,
+                    lineStyle: {
+                        color: townColors[2],
+                        width: 2.5,
+                        shadowBlur: 4,
+                        shadowColor: 'rgba(220, 231, 211, 0.5)'
+                    },
+                    itemStyle: {
+                        color: townColors[2],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            borderColor: townColors[2],
+                            borderWidth: 3,
+                            shadowBlur: 8,
+                            shadowColor: 'rgba(220, 231, 211, 0.8)'
+                        }
+                    }
+                }
+            ]
+        };
+        townChart2.setOption(lineOption);
+        // 点击柱状图高亮线图对应系列
+        townChart1.on('click', function (params) {
+            townChart2.dispatchAction({
+                type: 'highlight',
+                seriesName: params.seriesName,
+                dataIndex: params.dataIndex
+            });
+        });
+        // 鼠标离开柱子取消高亮
+        townChart1.on('mouseleave', function (params) {
+            townChart2.dispatchAction({
+                type: 'downplay',
+                seriesName: params.seriesName,
+                dataIndex: params.dataIndex
+            });
+        });
+
+        // 创建地图
+        function createMapOption(data, census) {
+            const total = census === 'sixth' ? census6Total : census7Total;
+            const title = census === 'sixth' ? '第六次人口普查' : '第七次人口普查';
+            const maxValue = Math.max(...data.map(d => d.value));
+
+            return {
+                backgroundColor: 'transparent',
+                title: {
+                    text: '',
+                    left: 'center',
+                    top: 8,
+                    textStyle: {
+                        fontSize: 18,
+                        fontWeight: 'bold',
+                        color: '#97BDE0'
+                    }
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function (params) {
+                        const value = (params.value / 10000).toFixed(2);
+                        const percentage = ((params.value / total) * 100).toFixed(2);
+                        return '<div style="font-weight:bold;color:#97BDE0;font-size:13px;margin-bottom:6px">' + params.name +
+                            '</div><div style="margin:2px 0">' + title + '</div>' +
+                            '<div style="margin:2px 0">就业人数：<span style="font-weight:bold;color:#97BDE0">' + value + ' 万人</span></div>' +
+                            '<div style="margin:2px 0">全国占比：<span style="font-weight:bold;color:#D3A4AB">' + percentage + '%</span></div>';
+                    },
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#97BDE0',
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#e2e8f0',
+                        fontSize: 12
+                    },
+                    extraCssText: 'box-shadow: 0 5px 12px rgba(151, 189, 224, 0.3);padding:10px;'
+                },
+                visualMap: {
+                    min: 0,
+                    max: maxValue * 1.1,
+                    left: 'right',
+                    top: 'center',
+                    text: ['高', '低'],
+                    textStyle: {
+                        fontSize: 12,
+                        color: '#cbd5e1'
+                    },
+                    calculable: true,
+                    inRange: {
+                        color: census === 'sixth'
+                            ? ['#FFB3B3', '#FF8080', '#FF4D4D', '#FF1A1A', '#CC0000']
+                            : ['#B3D1FF', '#80B3FF', '#4D94FF', '#1A75FF', '#0052CC']
+                    },
+                    itemWidth: 20,
+                    itemHeight: 180,
+                    textGap: 8,
+                    backgroundColor: 'rgba(15, 23, 42, 0.8)',
+                    borderColor: 'rgba(151, 189, 224, 0.3)'
+                },
+                series: [
+                    {
+                        name: '就业人数',
+                        type: 'map',
+                        mapType: 'china',
+                        roam: false,
+                        zoom: 1.2,
+                        center: [105, 38],
+                        label: {
+                            show: true,
+                            fontSize: 10,
+                            color: '#e2e8f0',
+                            fontWeight: 'normal'
+                        },
+                        itemStyle: {
+                            areaColor: 'rgba(30, 41, 59, 0.8)',
+                            borderColor: census === 'sixth' ? 'rgba(255, 128, 128, 0.5)' : 'rgba(128, 179, 255, 0.5)',
+                            borderWidth: 1
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                color: '#0f172a',
+                                backgroundColor: census === 'sixth' ? '#D3A4AB' : '#97BDE0',
+                                padding: [4, 6],
+                                borderRadius: 3,
+                                fontWeight: 'bold',
+                                fontSize: 11
+                            },
+                            itemStyle: {
+                                areaColor: census === 'sixth' ? '#D3A4AB' : '#97BDE0',
+                                borderColor: census === 'sixth' ? '#CC0000' : '#0052CC',
+                                borderWidth: 2,
+                                shadowBlur: 10,
+                                shadowColor: census === 'sixth'
+                                    ? 'rgba(211, 164, 171, 0.8)'
+                                    : 'rgba(151, 189, 224, 0.8)'
+                            }
+                        },
+                        data: data
+                    }
+                ]
+            };
+        }
+
+        // 3. 各地区就业人数地图 - 主图
+        areaChart = echarts.init(document.getElementById('area-chart'));
+        let currentMapOption = createMapOption(areaData7, 'seventh');
+        areaChart.setOption(currentMapOption);
+
+        // 地图切换功能
+        function switchMap(census) {
+            if (census === currentCensus) return;
+
+            currentCensus = census;
+
+            // 更新统计项激活状态
+            document.getElementById('census6-stat').classList.toggle('active', census === 'sixth');
+            document.getElementById('census7-stat').classList.toggle('active', census === 'seventh');
+
+            // 更新数据标签
+            document.getElementById('map-data-label').textContent = census === 'sixth' ? '第六次人口普查' : '第七次人口普查';
+
+            // 获取对应数据
+            const data = census === 'sixth' ? areaData6 : areaData7;
+
+            // 创建新配置
+            const newOption = createMapOption(data, census);
+
+            // 使用动画切换
+            areaChart.setOption(newOption, {
+                notMerge: true,
+                lazyUpdate: true
+            });
+
+            // 添加切换动画效果
+            areaChart.dispatchAction({
+                type: 'highlight',
+                seriesIndex: 0
+            });
+        }
+
+        // 使用 ECharts 风格的事件处理形式
+        const mapEventManager = {
+            // 切换地图数据
+            switchToSixth: function () {
+                switchMap('sixth');
+            },
+
+            switchToSeventh: function () {
+                switchMap('seventh');
+            },
+
+            // 高亮特定区域
+            highlightRegion: function (regionName) {
+                areaChart.dispatchAction({
+                    type: 'highlight',
+                    name: regionName
+                });
+            },
+
+            // 取消高亮
+            downplayRegion: function (regionName) {
+                areaChart.dispatchAction({
+                    type: 'downplay',
+                    name: regionName
+                });
+            },
+
+            // 显示区域提示
+            showRegionTooltip: function (regionName) {
+                areaChart.dispatchAction({
+                    type: 'showTip',
+                    name: regionName
+                });
+            }
+        };
+
+        // 绑定事件监听 - 使用更简洁的方式
+        document.getElementById('census6-stat').addEventListener('click', function () {
+            mapEventManager.switchToSixth();
+        });
+
+        document.getElementById('census7-stat').addEventListener('click', function () {
+            mapEventManager.switchToSeventh();
+        });
+
+        // 添加地图区域点击交互
+        areaChart.on('click', function (params) {
+            console.log('点击区域:', params.name);
+            mapEventManager.highlightRegion(params.name);
+        });
+
+        // 鼠标移出时取消高亮
+        areaChart.on('mouseout', function (params) {
+            if (params) {
+                mapEventManager.downplayRegion(params.name);
+            }
+        });
+
+        // 4. 各学历层次就业人数折线图
+        const eduChart = echarts.init(document.getElementById('edu-chart'));
+        const eduOption = {
+            backgroundColor: 'transparent',
+            animation: true,
+            animationDuration: 1000,
+            animationEasing: 'cubicOut',
+            title: {
+                text: '',
+                left: 'center',
+                top: 5,
+                textStyle: {
+                    fontSize: 14,
+                    fontWeight: 'bold',
+                    color: '#e2e8f0'
+                }
+            },
+            tooltip: {
+                trigger: 'axis',
+                formatter: function (params) {
+                    const value = (params[0].value / 10000).toFixed(2);
+                    return '<div style="font-weight:bold;margin-bottom:5px;color:#97BDE0">' + params[0].name + '</div>' +
+                        '<div>就业人数：<span style="font-weight:bold;color:#97BDE0">' + value + ' 万人</span></div>';
+                },
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#97BDE0',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 12
+                }
+            },
+            grid: {
+                left: '15%',
+                right: '10%',
+                top: '20%',
+                bottom: '20%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                name: '学历层次',
+                nameLocation: 'middle',
+                nameGap: 20,
+                data: ['未上过学', '学前教育', '小学', '初中', '高中', '专科', '本科', '硕士', '博士'],
+                axisLabel: {
+                    fontSize: 10,
+                    color: '#cbd5e1',
+                    rotate: 30
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                axisTick: {
+                    alignWithLabel: true,
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '就业人数（万人）',
+                nameLocation: 'middle',
+                nameGap: 25,
+                min: 0,
+                axisLabel: {
+                    fontSize: 10,
+                    color: '#cbd5e1',
+                    formatter: function (value) {
+                        return (value / 10000).toFixed(0);
+                    }
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.1)',
+                        type: 'dashed'
+                    }
+                },
+                nameTextStyle: {
+                    color: '#cbd5e1'
+                }
+            },
+            series: [{
+                name: '就业人数',
+                type: 'line',
+                smooth: true,
+                data: [857606, 37756, 10694879, 27988466, 11069968, 7625702, 6538253, 728485, 90671],
+                lineStyle: {
+                    width: 2.5,
+                    color: '#97BDE0',
+                    shadowBlur: 4,
+                    shadowColor: 'rgba(151, 189, 224, 0.5)'
+                },
+                symbol: 'circle',
+                symbolSize: 5,
+                itemStyle: {
+                    color: '#97BDE0',
+                    borderColor: '#0f172a',
+                    borderWidth: 2
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(151, 189, 224, 0.4)' },
+                        { offset: 1, color: 'rgba(151, 189, 224, 0.1)' }
+                    ])
+                },
+                emphasis: {
+                    itemStyle: {
+                        borderColor: '#97BDE0',
+                        borderWidth: 3,
+                        shadowBlur: 8,
+                        shadowColor: 'rgba(151, 189, 224, 0.8)'
+                    }
+                }
+            }]
+        };
+        eduChart.setOption(eduOption);
+
+        // 5. 各年龄就业人数饼图
+        const ageChartFix = echarts.init(document.getElementById('age-chart'));
+        const ageOption = {
+            backgroundColor: 'transparent',
+            animation: true,
+            animationDuration: 1000,
+            animationEasing: 'cubicOut',
+            title: {
+                text: '',
+                left: 'center',
+                top: 5,
+                textStyle: {
+                    fontSize: 14,
+                    fontWeight: 'bold',
+                    color: '#e2e8f0'
+                }
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: function (params) {
+                    const value = (params.value / 10000).toFixed(2);
+                    return '<div style="font-weight:bold;margin-bottom:5px;color:#97BDE0">' + params.name + '</div>' +
+                        '<div>占比：<span style="font-weight:bold;color:#97BDE0">' + params.percent.toFixed(1) + '%</span></div>' +
+                        '<div>人数：<span style="font-weight:bold;color:#97BDE0">' + value + ' 万人</span></div>';
+                },
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#97BDE0',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 12
+                }
+            },
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                top: 'center',
+                textStyle: {
+                    fontSize: 10,
+                    color: '#cbd5e1'
+                },
+                itemWidth: 10,
+                itemHeight: 6,
+                itemGap: 6
+            },
+            series: [
+                {
+                    name: '就业人数',
+                    type: 'pie',
+                    radius: ['40%', '65%'],
+                    center: ['65%', '55%'],
+                    avoidLabelOverlap: false,
+                    label: {
+                        show: true,
+                        formatter: '{b}\n{d}%',
+                        fontSize: 10,
+                        color: '#e2e8f0',
+                        lineHeight: 16
+                    },
+                    labelLine: {
+                        length: 12,
+                        length2: 8,
+                        lineStyle: {
+                            width: 1,
+                            color: 'rgba(151, 189, 224, 0.5)'
+                        }
+                    },
+                    data: [
+                        { value: 770958, name: '16-19岁' },
+                        { value: 10842167, name: '20-29岁' },
+                        { value: 18106856, name: '30-39岁' },
+                        { value: 16506004, name: '40-49岁' },
+                        { value: 13627938, name: '50-59岁' },
+                        { value: 4478619, name: '60-69岁' },
+                        { value: 1299244, name: '70岁及以上' },
+                    ],
+                    itemStyle: {
+                        borderRadius: 5,
+                        borderColor: '#0f172a',
+                        borderWidth: 1.5,
+                        color: function (params) {
+                            const colors = [
+                                '#97BDE0', '#E0D297', '#DCE7D3',
+                                '#CCE5CE', '#CBCEE9', '#E4C9CE', '#D3A4AB'
+                            ];
+                            return colors[params.dataIndex];
+                        },
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(151, 189, 224, 0.3)'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(151, 189, 224, 0.8)'
+                        }
+                    }
+                }
+            ]
+        };
+        ageChartFix.setOption(ageOption);
+
+        // 6. 行业就业分布雷达图
+        const industryChart = echarts.init(document.getElementById('industry-chart'));
+        const industryOption = {
+            backgroundColor: 'transparent',
+            animation: true,
+            animationDuration: 1000,
+            animationEasing: 'cubicOut',
+            title: {
+                text: '',
+                left: 'center',
+                top: 5,
+                textStyle: {
+                    fontSize: 14,
+                    fontWeight: 'bold',
+                    color: '#e2e8f0'
+                }
+            },
+            legend: {
+                data: ['第六次人口普查', '第七次人口普查'],
+                top: 8,
+                left: 'center',
+                orient: 'horizontal',
+                textStyle: {
+                    fontSize: 11,
+                    color: '#cbd5e1'
+                },
+                itemGap: 15,
+                itemWidth: 10,
+                itemHeight: 6
+            },
+            radar: {
+                center: ['50%', '55%'],
+                radius: '65%',
+                indicator: [
+                    { name: '农林牧渔业', max: 35000000 },
+                    { name: '制造业', max: 12500000 },
+                    { name: '建筑业', max: 7500000 },
+                    { name: '批发零售业', max: 10000000 },
+                    { name: '交通运输仓储邮政业', max: 3300000 },
+                    { name: '住宿餐饮业', max: 3250000 },
+                    { name: '居民服务及其他服务业', max: 2300000 },
+                    { name: '公共管理及社会组织', max: 2700000 },
+                ],
+                shape: 'circle',
+                splitNumber: 4,
+                name: {
+                    textStyle: {
+                        fontSize: 10,
+                        color: '#cbd5e1'
+                    }
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.2)',
+                        width: 1
+                    }
+                },
+                splitArea: {
+                    show: true,
+                    areaStyle: {
+                        color: ['rgba(15, 23, 42, 0.3)', 'rgba(30, 41, 59, 0.3)']
+                    }
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(151, 189, 224, 0.3)',
+                        width: 1
+                    }
+                }
+            },
+            series: [
+                {
+                    name: '就业人数',
+                    type: 'radar',
+                    data: [
+                        {
+                            value: [34584219, 12059240, 3919862, 6656937, 2544704, 1953185, 1387990, 1836217],
+                            name: '第六次人口普查',
+                            symbol: 'circle',
+                            symbolSize: 5,
+                            lineStyle: {
+                                width: 1.5,
+                                color: colors[0]
+                            },
+                            itemStyle: {
+                                color: colors[0],
+                                borderWidth: 1.5,
+                                borderColor: '#0f172a'
+                            },
+                            areaStyle: {
+                                color: 'rgba(151, 189, 224, 0.3)'
+                            }
+                        },
+                        {
+                            value: [13496012, 11853428, 7400010, 9262396, 3277208, 3217357, 2289351, 2658248],
+                            name: '第七次人口普查',
+                            symbol: 'circle',
+                            symbolSize: 5,
+                            lineStyle: {
+                                width: 1.5,
+                                color: colors[1]
+                            },
+                            itemStyle: {
+                                color: colors[1],
+                                borderWidth: 1.5,
+                                borderColor: '#0f172a'
+                            },
+                            areaStyle: {
+                                color: 'rgba(224, 210, 151, 0.3)'
+                            }
+                        }
+                    ]
+                }
+            ],
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#97BDE0',
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 10
+                }
+            }
+        };
+        industryChart.setOption(industryOption);
+
+        // 窗口缩放自适应
+        window.addEventListener('resize', () => {
+            townChart1.resize();
+            townChart2.resize();
+            areaChart.resize();
+            eduChart.resize();
+            ageChartFix.resize();
+            industryChart.resize();
+        });
+
+        // 初始化时强制调整一次大小
+        setTimeout(() => {
+            townChart1.resize();
+            townChart2.resize();
+            areaChart.resize();
+            eduChart.resize();
+            ageChartFix.resize();
+            industryChart.resize();
+        }, 100);
+
+
+        document.addEventListener('DOMContentLoaded', addTechEffects);
+    </script>
+</body>
+
+</html>
